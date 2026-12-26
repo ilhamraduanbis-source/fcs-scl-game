@@ -1,0 +1,2298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="Construct a counterexample: a minimalist 4×4 spatial logic puzzle prototype (P0 exploratory build)." />
+  <meta name="theme-color" content="#F4EFE6" />
+  <title>Counterexample — 4×4 Spatial Puzzle (P0)</title>
+  <style>
+    :root {
+      /* Tactile linen & walnut tabletop palette */
+      --bg-paper: #F4EFE6;
+      --bg-paper-deep: #EAE2D3;
+      --surface-card: #FCF9F4;
+      --surface-tray: #EFE8DA;
+      --board-rim: #DED1BC;
+      --board-rim-dark: #C8B89E;
+      --cell-light: #FCF9F3;
+      --cell-dark: #F1EADF;
+      --cell-inner-tint: rgba(43, 110, 79, 0.085);
+      --cell-border-tint: rgba(166, 94, 46, 0.055);
+      --line-subtle: rgba(74, 62, 48, 0.16);
+      --line-strong: rgba(58, 49, 39, 0.34);
+
+      /* Typography ink */
+      --ink: #24201C;
+      --ink-muted: #5F574D;
+      --ink-soft: #7B7267;
+
+      /* Status accents (always paired with icon + text) */
+      --ok: #216647;
+      --ok-bg: #E6F2EB;
+      --ok-border: #A8CEB9;
+      --bad: #A33A31;
+      --bad-bg: #F9EAE8;
+      --bad-border: #E0AFA9;
+      --wait: #6E655B;
+      --wait-bg: #EFEAE1;
+      --wait-border: #D8CFC0;
+      --focus: #1E4E5F;
+      --claim-accent: #8F4A20;
+      --claim-bg: #FBF1E8;
+      --claim-border: #E4C4A8;
+
+      /* Distinct piece colors (paired with unique shape + letter) */
+      --piece-a: #C2741A;
+      --piece-a-lip: #8D510D;
+      --piece-b: #1F6B68;
+      --piece-b-lip: #144A48;
+      --piece-c: #B04535;
+      --piece-c-lip: #7F2D21;
+      --piece-d: #3C4B7E;
+      --piece-d-lip: #263156;
+
+      --radius-sm: 10px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --shadow-card: 0 2px 6px rgba(48, 38, 25, 0.06), 0 1px 2px rgba(48, 38, 25, 0.05);
+      --shadow-board: 0 12px 28px rgba(56, 42, 24, 0.12), 0 3px 8px rgba(56, 42, 24, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.72);
+      --shadow-token: 0 4px 8px rgba(36, 28, 18, 0.22), 0 1px 2px rgba(36, 28, 18, 0.14);
+      --shadow-token-lift: 0 12px 22px rgba(36, 28, 18, 0.28), 0 4px 8px rgba(36, 28, 18, 0.18);
+
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --ease-tactile: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: var(--font-sans);
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse 90% 60% at 50% -10%, rgba(255, 252, 245, 0.9), transparent 70%),
+        linear-gradient(180deg, var(--bg-paper) 0%, var(--bg-paper-deep) 100%);
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: contain;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    button {
+      font-family: inherit;
+      color: inherit;
+      cursor: pointer;
+    }
+
+    button:focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Shell layout */
+    .app-shell {
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex: 1;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    .proto-tag {
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      background: rgba(255, 255, 255, 0.55);
+      border: 1px solid var(--line-subtle);
+      border-radius: 999px;
+      padding: 2px 8px;
+      white-space: nowrap;
+    }
+
+    .progress-readout {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* Puzzle nav strip */
+    .level-nav {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .level-nav::-webkit-scrollbar { display: none; }
+
+    .level-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      min-height: 36px;
+      border-radius: 999px;
+      border: 1px solid var(--line-subtle);
+      background: rgba(252, 249, 244, 0.75);
+      color: var(--ink-muted);
+      font-size: 0.8rem;
+      font-weight: 600;
+      white-space: nowrap;
+      transition: background 180ms var(--ease-tactile), border-color 180ms var(--ease-tactile), transform 140ms var(--ease-tactile), color 180ms;
+    }
+
+    .pill-short { display: inline; }
+    .pill-full { display: none; }
+
+    @media (min-width: 440px) {
+      .level-pill {
+        padding: 7px 12px;
+        font-size: 0.82rem;
+      }
+      .pill-short { display: none; }
+      .pill-full { display: inline; }
+    }
+
+    .level-pill:hover {
+      background: var(--surface-card);
+      color: var(--ink);
+    }
+
+    .level-pill[aria-current="page"] {
+      background: var(--ink);
+      color: #FCF9F4;
+      border-color: var(--ink);
+    }
+
+    .pill-mark {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      font-size: 0.68rem;
+      font-weight: 700;
+      background: rgba(0, 0, 0, 0.08);
+    }
+
+    .level-pill.is-done .pill-mark {
+      background: var(--ok);
+      color: #fff;
+    }
+
+    .level-pill[aria-current="page"] .pill-mark {
+      background: rgba(255, 255, 255, 0.2);
+      color: #fff;
+    }
+
+    .level-pill[aria-current="page"].is-done .pill-mark {
+      background: #4CB584;
+      color: #0D261A;
+    }
+
+    /* Main responsive workspace */
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+
+    @media (min-width: 740px) {
+      body {
+        padding: 20px 24px 28px;
+      }
+      .app-shell {
+        gap: 16px;
+      }
+      .brand h1 {
+        font-size: 1.35rem;
+      }
+      .workspace {
+        grid-template-columns: minmax(340px, 440px) minmax(290px, 1fr);
+        gap: 24px;
+      }
+      .board-column {
+        position: sticky;
+        top: 16px;
+      }
+    }
+
+    /* Board column */
+    .board-column {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .goal-ribbon {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      background: var(--surface-card);
+      border: 1px solid var(--line-subtle);
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow-card);
+    }
+
+    .goal-ribbon-text {
+      font-size: 0.82rem;
+      line-height: 1.3;
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .goal-ribbon-text strong.rule-word { color: var(--ok); }
+    .goal-ribbon-text strong.break-word { color: var(--claim-accent); }
+
+    .puzzle-badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    /* Tactile 4x4 board tray */
+    .board-frame {
+      position: relative;
+      background: linear-gradient(160deg, #E8DDCC 0%, #D8C9B2 100%);
+      border-radius: var(--radius-lg);
+      padding: 12px 12px 14px 12px;
+      box-shadow: var(--shadow-board);
+      border: 1px solid var(--board-rim-dark);
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .board-frame.celebrate {
+      animation: boardCelebrate 700ms var(--ease-tactile);
+    }
+
+    @keyframes boardCelebrate {
+      0% { transform: scale(1); }
+      35% { transform: scale(1.018); box-shadow: 0 16px 34px rgba(33, 102, 71, 0.28), 0 0 0 4px rgba(33, 102, 71, 0.24); }
+      100% { transform: scale(1); }
+    }
+
+    .coord-top {
+      display: grid;
+      grid-template-columns: 20px repeat(4, 1fr);
+      gap: 4px;
+      margin-bottom: 4px;
+      padding: 0 2px;
+    }
+
+    .coord-label {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #6B5E4C;
+      letter-spacing: 0.04em;
+    }
+
+    .board-body {
+      display: grid;
+      grid-template-columns: 20px 1fr;
+      gap: 4px;
+      align-items: stretch;
+    }
+
+    .coord-left {
+      display: grid;
+      grid-template-rows: repeat(4, 1fr);
+      gap: 4px;
+    }
+
+    .grid-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+    }
+
+    .board-grid {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      grid-template-rows: repeat(4, 1fr);
+      gap: 5px;
+      width: 100%;
+      height: 100%;
+      padding: 3px;
+      border-radius: 14px;
+      background: rgba(112, 92, 68, 0.16);
+      box-shadow: inset 0 2px 5px rgba(60, 44, 26, 0.18);
+    }
+
+    /* Overlay SVG for subtle dynamic bonds, quadrant dividers & zone borders */
+    .board-overlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 2;
+      overflow: visible;
+    }
+
+    /* Individual cell button */
+    .cell {
+      position: relative;
+      border: 1px solid rgba(90, 74, 54, 0.14);
+      border-radius: 10px;
+      background: var(--cell-light);
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 1px 2px rgba(60, 44, 26, 0.08);
+      transition: background 180ms var(--ease-tactile), border-color 180ms var(--ease-tactile), transform 140ms var(--ease-tactile), box-shadow 180ms;
+      touch-action: manipulation;
+    }
+
+    .cell.is-alt {
+      background: var(--cell-dark);
+    }
+
+    /* Subtle visual zone hints tailored to each puzzle */
+    .board-frame[data-zones~="inner"] .cell.zone-inner {
+      background: linear-gradient(145deg, rgba(43, 110, 79, 0.11), rgba(43, 110, 79, 0.06)), var(--cell-light);
+      border-color: rgba(33, 102, 71, 0.32);
+    }
+
+    .board-frame[data-zones~="inner"] .cell.zone-inner.is-alt {
+      background: linear-gradient(145deg, rgba(43, 110, 79, 0.12), rgba(43, 110, 79, 0.07)), var(--cell-dark);
+    }
+
+    .board-frame[data-zones~="corners"] .cell.zone-corner::before {
+      content: "";
+      position: absolute;
+      inset: 5px;
+      border: 1.5px dashed rgba(143, 74, 32, 0.38);
+      border-radius: 6px;
+      pointer-events: none;
+    }
+
+    .board-frame[data-zones~="border"] .cell.zone-border::before {
+      content: "";
+      position: absolute;
+      inset: 4px;
+      border: 1px solid rgba(110, 86, 60, 0.18);
+      border-radius: 7px;
+      pointer-events: none;
+    }
+
+    /* Quadrant highlighting when a pair shares a quadrant in Puzzle 3 */
+    .cell.quad-active-ab {
+      box-shadow: inset 0 0 0 2px rgba(31, 107, 104, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    }
+    .cell.quad-active-cd {
+      box-shadow: inset 0 0 0 2px rgba(60, 75, 126, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    }
+
+    .cell.is-target-hint {
+      border: 2.5px dashed var(--focus);
+      background: #E8F1F4;
+      animation: pulseTarget 1.4s ease-in-out infinite;
+    }
+
+    @keyframes pulseTarget {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(30, 78, 95, 0.24); }
+      50% { box-shadow: 0 0 0 5px rgba(30, 78, 95, 0.06); }
+    }
+
+    .cell.is-placeable:hover,
+    .cell.is-drag-over {
+      border-color: var(--focus);
+      background: #E9F1F3;
+      transform: translateY(-1px);
+    }
+
+    .cell.is-placeable::after {
+      content: "";
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: rgba(30, 78, 95, 0.28);
+      pointer-events: none;
+      transition: transform 140ms var(--ease-tactile);
+    }
+
+    .cell.is-drag-over::after {
+      transform: scale(1.45);
+      background: rgba(30, 78, 95, 0.5);
+    }
+
+    .cell.has-piece::after {
+      display: none;
+    }
+
+    .cell-coord-tiny {
+      position: absolute;
+      bottom: 3px;
+      right: 5px;
+      font-size: 0.62rem;
+      font-weight: 600;
+      color: rgba(88, 76, 61, 0.36);
+      pointer-events: none;
+      line-height: 1;
+      transition: opacity 140ms;
+    }
+
+    .cell.has-piece .cell-coord-tiny {
+      opacity: 0;
+    }
+
+    .board-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.74rem;
+      color: var(--ink-muted);
+      padding: 2px 4px 0;
+      justify-content: center;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      display: inline-block;
+      border: 1px solid var(--line-strong);
+    }
+    .legend-swatch.inner { background: rgba(43, 110, 79, 0.2); border-color: rgba(33, 102, 71, 0.55); }
+    .legend-swatch.corner { background: transparent; border-style: dashed; border-color: rgba(143, 74, 32, 0.7); }
+    .legend-swatch.quad { background: transparent; border-color: transparent; position: relative; }
+    .legend-swatch.quad::before, .legend-swatch.quad::after {
+      content: "";
+      position: absolute;
+      background: rgba(74, 62, 48, 0.65);
+    }
+    .legend-swatch.quad::before { left: 5px; top: 0; width: 2px; height: 12px; }
+    .legend-swatch.quad::after { top: 5px; left: 0; width: 12px; height: 2px; }
+    .legend-swatch.bond { width: 14px; height: 4px; border-radius: 99px; background: var(--ok); border: none; }
+
+    /* Piece Tray */
+    .tray-card {
+      background: var(--surface-tray);
+      border: 1px solid var(--board-rim);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      box-shadow: inset 0 1px 3px rgba(60, 44, 26, 0.08);
+      transition: border-color 180ms, background 180ms;
+    }
+
+    .tray-card.is-return-zone {
+      border: 1.5px dashed var(--focus);
+      background: #E9F0F2;
+    }
+
+    .tray-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+
+    .tray-slots {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 58px;
+      flex-wrap: wrap;
+    }
+
+    .tray-empty-hint {
+      font-size: 0.78rem;
+      color: var(--ink-soft);
+      font-style: italic;
+    }
+
+    /* Tactile geometric token */
+    .token {
+      position: relative;
+      z-index: 3;
+      width: 82%;
+      height: 82%;
+      max-width: 68px;
+      max-height: 68px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      background: transparent;
+      padding: 0;
+      touch-action: none;
+      transition: transform 180ms var(--ease-tactile), filter 180ms var(--ease-tactile);
+      animation: tokenLand 240ms var(--ease-tactile);
+    }
+
+    .tray-slot-btn {
+      width: 56px;
+      height: 56px;
+      border: 1px solid rgba(90, 74, 54, 0.14);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.48);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      transition: background 150ms, border-color 150ms;
+    }
+
+    .tray-slot-btn .token {
+      width: 48px;
+      height: 48px;
+    }
+
+    .tray-slot-btn.is-selected {
+      background: #E8F1F4;
+      border-color: var(--focus);
+    }
+
+    .token svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      filter: drop-shadow(0 3px 3px rgba(36, 28, 18, 0.2));
+      transition: filter 180ms var(--ease-tactile);
+    }
+
+    .token.is-selected {
+      transform: translateY(-4px) scale(1.07);
+    }
+
+    .token.is-selected svg {
+      filter: drop-shadow(0 8px 10px rgba(30, 78, 95, 0.34));
+    }
+
+    .token.is-selected::after {
+      content: "";
+      position: absolute;
+      inset: -4px;
+      border: 2.5px solid var(--focus);
+      border-radius: 14px;
+      pointer-events: none;
+    }
+
+    .token.is-warmup-cue {
+      animation: cueBob 1.3s ease-in-out infinite;
+    }
+
+    @keyframes cueBob {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-4px) scale(1.05); }
+    }
+
+    @keyframes tokenLand {
+      0% { transform: scale(0.84); opacity: 0.7; }
+      65% { transform: scale(1.06); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .token-letter {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: clamp(0.95rem, 3.6vw, 1.2rem);
+      color: #FFFDF8;
+      text-shadow: 0 1px 1px rgba(0, 0, 0, 0.28);
+      pointer-events: none;
+      letter-spacing: -0.02em;
+    }
+
+    .token[data-piece="C"] .token-letter {
+      padding-top: 16%;
+    }
+
+    .tray-slot-btn .token-letter {
+      font-size: 1.05rem;
+    }
+
+    /* Floating drag ghost */
+    .drag-ghost {
+      position: fixed;
+      left: 0;
+      top: 0;
+      width: 60px;
+      height: 60px;
+      pointer-events: none;
+      z-index: 999;
+      transform: translate(-50%, -50%) scale(1.1);
+      filter: drop-shadow(0 12px 18px rgba(36, 28, 18, 0.34));
+    }
+
+    .drag-ghost .token {
+      width: 100%;
+      height: 100%;
+      animation: none;
+    }
+
+    /* Action Controls */
+    .controls-row {
+      display: grid;
+      grid-template-columns: auto auto 1fr;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 46px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--line-strong);
+      background: var(--surface-card);
+      color: var(--ink);
+      font-size: 0.9rem;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+      box-shadow: 0 2px 0 rgba(58, 49, 39, 0.12);
+      transition: transform 120ms var(--ease-tactile), background 150ms, border-color 150ms, opacity 150ms;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #FFFFFF;
+      transform: translateY(-1px);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+      box-shadow: none;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--ink);
+      color: #FCF9F4;
+      border-color: var(--ink);
+      box-shadow: 0 3px 0 #100E0C;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #363029;
+    }
+
+    .btn-success {
+      background: var(--ok);
+      color: #FFFFFF;
+      border-color: var(--ok);
+      box-shadow: 0 3px 0 #14442E;
+    }
+
+    .btn-success:hover:not(:disabled) {
+      background: #1A573B;
+    }
+
+    /* Info / Rules column */
+    .info-column {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .panel {
+      background: var(--surface-card);
+      border: 1px solid var(--line-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .panel-title-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 2px 10px;
+      margin-bottom: 10px;
+    }
+
+    .panel-heading {
+      margin: 0;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+
+    .panel-sub {
+      font-size: 0.74rem;
+      color: var(--ink-soft);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    /* Condition list */
+    .cond-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .cond-item {
+      display: grid;
+      grid-template-columns: 24px 1fr auto;
+      gap: 8px;
+      align-items: center;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--wait-border);
+      background: var(--wait-bg);
+      transition: background 240ms var(--ease-tactile), border-color 240ms var(--ease-tactile), transform 220ms var(--ease-tactile);
+    }
+
+    .cond-item.is-pop {
+      animation: condPop 260ms var(--ease-tactile);
+    }
+
+    @keyframes condPop {
+      0% { transform: scale(0.985); }
+      55% { transform: scale(1.012); }
+      100% { transform: scale(1); }
+    }
+
+    .cond-item[data-status="true"] {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+    }
+
+    .cond-item[data-status="false"] {
+      background: var(--bad-bg);
+      border-color: var(--bad-border);
+    }
+
+    /* Claim flips semantics: FALSE is what the player wants! */
+    .cond-item.is-claim {
+      background: var(--claim-bg);
+      border-color: var(--claim-border);
+      border-width: 1.5px;
+    }
+
+    .cond-item.is-claim[data-status="broken"] {
+      background: var(--ok-bg);
+      border-color: var(--ok);
+    }
+
+    .cond-item.is-claim[data-status="holds"] {
+      background: var(--claim-bg);
+      border-color: var(--claim-accent);
+    }
+
+    .cond-icon {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--wait);
+      background: rgba(255, 255, 255, 0.7);
+      border: 1px solid currentColor;
+      flex-shrink: 0;
+    }
+
+    .cond-item[data-status="true"] .cond-icon,
+    .cond-item.is-claim[data-status="broken"] .cond-icon {
+      color: var(--ok);
+      background: #FFFFFF;
+    }
+
+    .cond-item[data-status="false"] .cond-icon {
+      color: var(--bad);
+      background: #FFFFFF;
+    }
+
+    .cond-item.is-claim[data-status="holds"] .cond-icon {
+      color: var(--claim-accent);
+      background: #FFFFFF;
+    }
+
+    .cond-text {
+      font-size: 0.88rem;
+      line-height: 1.35;
+      color: var(--ink);
+    }
+
+    .cond-text strong {
+      font-weight: 700;
+    }
+
+    .cond-chip {
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      padding: 2px 6px;
+      border-radius: 6px;
+      white-space: nowrap;
+      color: var(--wait);
+      background: rgba(255, 255, 255, 0.65);
+    }
+
+    .cond-item[data-status="true"] .cond-chip,
+    .cond-item.is-claim[data-status="broken"] .cond-chip {
+      color: var(--ok);
+    }
+
+    .cond-item[data-status="false"] .cond-chip {
+      color: var(--bad);
+    }
+
+    .cond-item.is-claim[data-status="holds"] .cond-chip {
+      color: var(--claim-accent);
+    }
+
+    .cond-explanation {
+      grid-column: 2 / -1;
+      font-size: 0.78rem;
+      line-height: 1.38;
+      color: var(--ink-muted);
+      margin-top: 2px;
+      padding-top: 5px;
+      border-top: 1px solid rgba(58, 49, 39, 0.1);
+    }
+
+    /* Piece key inline strip */
+    .piece-key {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line-subtle);
+      font-size: 0.76rem;
+      color: var(--ink-muted);
+    }
+
+    .key-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 600;
+    }
+
+    .key-dot {
+      width: 12px;
+      height: 12px;
+      display: inline-block;
+    }
+
+    /* Feedback panel after Test */
+    .result-panel {
+      border-radius: var(--radius-md);
+      padding: 13px 14px;
+      border: 1.5px solid var(--line-subtle);
+      background: var(--surface-card);
+      box-shadow: var(--shadow-card);
+      animation: panelIn 240ms var(--ease-tactile);
+    }
+
+    @keyframes panelIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .result-panel.is-success {
+      background: var(--ok-bg);
+      border-color: var(--ok);
+    }
+
+    .result-panel.is-trap {
+      background: var(--claim-bg);
+      border-color: var(--claim-accent);
+    }
+
+    .result-panel.is-invalid {
+      background: var(--bad-bg);
+      border-color: var(--bad-border);
+    }
+
+    .result-title {
+      margin: 0 0 4px 0;
+      font-size: 0.96rem;
+      font-weight: 750;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .result-panel.is-success .result-title { color: var(--ok); }
+    .result-panel.is-trap .result-title { color: var(--claim-accent); }
+    .result-panel.is-invalid .result-title { color: var(--bad); }
+
+    .result-copy {
+      margin: 0;
+      font-size: 0.85rem;
+      line-height: 1.42;
+      color: var(--ink);
+    }
+
+    .result-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    /* Warmup step prompt */
+    .warmup-prompt {
+      font-size: 0.94rem;
+      line-height: 1.42;
+      margin: 0;
+      color: var(--ink);
+    }
+
+    .warmup-steps {
+      display: flex;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .warmup-step-dot {
+      height: 5px;
+      flex: 1;
+      border-radius: 99px;
+      background: var(--line-subtle);
+      transition: background 220ms;
+    }
+
+    .warmup-step-dot.is-active { background: var(--focus); }
+    .warmup-step-dot.is-done { background: var(--ok); }
+
+    /* Minimal entry sheet overlay (1 tap to begin) */
+    .entry-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(36, 32, 28, 0.32);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .entry-overlay[hidden] {
+      display: none;
+    }
+
+    .entry-card {
+      width: 100%;
+      max-width: 380px;
+      background: var(--surface-card);
+      border: 1px solid var(--board-rim);
+      border-radius: 22px;
+      padding: 24px 22px 20px;
+      box-shadow: 0 24px 48px rgba(36, 28, 18, 0.24);
+      text-align: center;
+    }
+
+    .entry-mini-pieces {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .entry-mini-pieces svg {
+      width: 40px;
+      height: 40px;
+      filter: drop-shadow(0 3px 4px rgba(36, 28, 18, 0.16));
+    }
+
+    .entry-card h2 {
+      margin: 0 0 8px 0;
+      font-size: 1.45rem;
+      letter-spacing: -0.025em;
+    }
+
+    .entry-card p {
+      margin: 0 0 18px 0;
+      font-size: 0.92rem;
+      line-height: 1.45;
+      color: var(--ink-muted);
+    }
+
+    .entry-card .btn-primary {
+      width: 100%;
+      min-height: 50px;
+      font-size: 1rem;
+    }
+
+    .entry-note {
+      margin-top: 12px;
+      font-size: 0.72rem;
+      color: var(--ink-soft);
+    }
+
+    .footnote {
+      text-align: center;
+      font-size: 0.72rem;
+      color: var(--ink-soft);
+      margin-top: auto;
+      padding-top: 8px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <h1>Counterexample</h1>
+        <span class="proto-tag">P0 Sandbox</span>
+      </div>
+      <div id="progress-readout" class="progress-readout" aria-live="polite">0 / 3 solved</div>
+    </header>
+
+    <nav class="level-nav" aria-label="Puzzle selector" id="level-nav"></nav>
+
+    <main class="workspace">
+      <section class="board-column" aria-label="Puzzle board">
+        <div class="goal-ribbon">
+          <div class="goal-ribbon-text" id="goal-ribbon-text">
+            Keep <strong class="rule-word">all rules true</strong> &amp; <strong class="break-word">break the claim</strong>
+          </div>
+          <div class="puzzle-badge" id="puzzle-badge">Warm-up</div>
+        </div>
+
+        <div class="board-frame" id="board-frame" data-zones="">
+          <div class="coord-top" aria-hidden="true">
+            <span></span>
+            <span class="coord-label">A</span>
+            <span class="coord-label">B</span>
+            <span class="coord-label">C</span>
+            <span class="coord-label">D</span>
+          </div>
+          <div class="board-body">
+            <div class="coord-left" aria-hidden="true">
+              <span class="coord-label">1</span>
+              <span class="coord-label">2</span>
+              <span class="coord-label">3</span>
+              <span class="coord-label">4</span>
+            </div>
+            <div class="grid-stage">
+              <div id="board-grid" class="board-grid" role="grid" aria-label="4 by 4 logic board"></div>
+              <svg id="board-overlay" class="board-overlay" viewBox="0 0 400 400" aria-hidden="true"></svg>
+            </div>
+          </div>
+        </div>
+
+        <div id="board-legend" class="board-legend" aria-hidden="true"></div>
+
+        <div id="piece-tray" class="tray-card" aria-label="Piece tray">
+          <div class="tray-header">
+            <span id="tray-label">Pieces — tap or drag onto board</span>
+            <span id="tray-selection-hint"></span>
+          </div>
+          <div id="tray-slots" class="tray-slots"></div>
+        </div>
+
+        <div class="controls-row">
+          <button id="btn-undo" type="button" class="btn" aria-label="Undo last move">↶ Undo</button>
+          <button id="btn-reset" type="button" class="btn" aria-label="Reset board">↺ Reset</button>
+          <button id="btn-test" type="button" class="btn btn-primary">Test Board</button>
+        </div>
+      </section>
+
+      <aside class="info-column" aria-label="Rules and feedback">
+        <div id="result-slot" aria-live="polite"></div>
+
+        <section id="rules-panel" class="panel" aria-labelledby="rules-heading">
+          <div class="panel-title-row">
+            <h2 id="rules-heading" class="panel-heading">Keep These Rules True</h2>
+            <span class="panel-sub" id="puzzle-title-sub"></span>
+          </div>
+          <ul id="premises-list" class="cond-list"></ul>
+          <div id="piece-key" class="piece-key" aria-label="Piece shapes key"></div>
+        </section>
+
+        <section id="claim-panel" class="panel" aria-labelledby="claim-heading">
+          <div class="panel-title-row">
+            <h2 id="claim-heading" class="panel-heading">Break This Claim</h2>
+            <span class="panel-sub">Goal: make it false</span>
+          </div>
+          <ul id="claim-list" class="cond-list"></ul>
+        </section>
+      </aside>
+    </main>
+
+    <footer class="footnote">
+      Ungraded exploratory prototype · Offline-ready · Progress tracks puzzle completion only
+    </footer>
+  </div>
+
+  <!-- Single-tap entry overlay -->
+  <div id="entry-overlay" class="entry-overlay" role="dialog" aria-modal="true" aria-labelledby="entry-title">
+    <div class="entry-card">
+      <div class="entry-mini-pieces" id="entry-mini-pieces" aria-hidden="true"></div>
+      <h2 id="entry-title">Counterexample</h2>
+      <p>Move geometric pieces on a 4×4 board to keep every rule true while breaking the claim.</p>
+      <button id="btn-start" type="button" class="btn btn-primary">Play</button>
+      <div class="entry-note">Ungraded P0 prototype · No account or internet needed</div>
+    </div>
+  </div>
+
+  <div id="live-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const COLS = ['A', 'B', 'C', 'D'];
+      const STORAGE_KEY = 'fcs_scl_p0_progress_v1';
+
+      const cellName = (idx) => `${COLS[idx % 4]}${Math.floor(idx / 4) + 1}`;
+      const rowOf = (idx) => Math.floor(idx / 4);
+      const colOf = (idx) => idx % 4;
+      const isInner = (idx) => rowOf(idx) >= 1 && rowOf(idx) <= 2 && colOf(idx) >= 1 && colOf(idx) <= 2;
+      const isCorner = (idx) => (rowOf(idx) === 0 || rowOf(idx) === 3) && (colOf(idx) === 0 || colOf(idx) === 3);
+      const isBorder = (idx) => !isInner(idx);
+      const isLeft = (idx) => colOf(idx) <= 1;
+      const isTop = (idx) => rowOf(idx) <= 1;
+      const touches = (a, b) => Math.abs(rowOf(a) - rowOf(b)) + Math.abs(colOf(a) - colOf(b)) === 1;
+      const quadrantOf = (idx) => (rowOf(idx) <= 1 ? 0 : 2) + (colOf(idx) <= 1 ? 0 : 1);
+      const quadrantName = (q) => ['Top-Left', 'Top-Right', 'Bottom-Left', 'Bottom-Right'][q];
+
+      const PIECE_META = {
+        A: { label: 'A', shape: 'Circle', color: 'var(--piece-a)', lip: 'var(--piece-a-lip)' },
+        B: { label: 'B', shape: 'Square', color: 'var(--piece-b)', lip: 'var(--piece-b-lip)' },
+        C: { label: 'C', shape: 'Triangle', color: 'var(--piece-c)', lip: 'var(--piece-c-lip)' },
+        D: { label: 'D', shape: 'Diamond', color: 'var(--piece-d)', lip: 'var(--piece-d-lip)' },
+      };
+
+      function pieceShapeSVG(pieceKey) {
+        const m = PIECE_META[pieceKey];
+        if (pieceKey === 'A') {
+          return `<svg viewBox="0 0 64 64" aria-hidden="true">
+            <circle cx="32" cy="35" r="25" fill="${m.lip}"/>
+            <circle cx="32" cy="30" r="25" fill="${m.color}"/>
+            <circle cx="32" cy="30" r="20" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="2"/>
+          </svg>`;
+        }
+        if (pieceKey === 'B') {
+          return `<svg viewBox="0 0 64 64" aria-hidden="true">
+            <rect x="8" y="13" width="48" height="45" rx="10" fill="${m.lip}"/>
+            <rect x="8" y="8" width="48" height="45" rx="10" fill="${m.color}"/>
+            <rect x="13" y="13" width="38" height="35" rx="6" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="2"/>
+          </svg>`;
+        }
+        if (pieceKey === 'C') {
+          return `<svg viewBox="0 0 64 64" aria-hidden="true">
+            <path d="M32 10 L58 55 Q60 58 55 58 L9 58 Q4 58 6 55 Z" fill="${m.lip}"/>
+            <path d="M32 5 L58 50 Q60 53 55 53 L9 53 Q4 53 6 50 Z" fill="${m.color}"/>
+            <path d="M32 13 L51 47 L13 47 Z" fill="none" stroke="rgba(255,255,255,0.25)" stroke-width="2" stroke-linejoin="round"/>
+          </svg>`;
+        }
+        return `<svg viewBox="0 0 64 64" aria-hidden="true">
+          <path d="M32 9 L58 35 L32 60 L6 35 Z" fill="${m.lip}" stroke="${m.lip}" stroke-width="5" stroke-linejoin="round"/>
+          <path d="M32 5 L58 31 L32 56 L6 31 Z" fill="${m.color}" stroke="${m.color}" stroke-width="5" stroke-linejoin="round"/>
+          <path d="M32 11 L52 31 L32 50 L12 31 Z" fill="none" stroke="rgba(255,255,255,0.26)" stroke-width="2" stroke-linejoin="round"/>
+        </svg>`;
+      }
+
+      const LEVELS = [
+        {
+          id: 'warmup',
+          shortLabel: 'Warm-up',
+          badge: 'Warm-up',
+          title: 'How to move a piece',
+          isWarmup: true,
+          pieces: ['A', 'B'],
+          zones: [],
+          legend: [],
+          initialBoard: { B: 10 }, // B starts on C3 so board looks alive
+          premises: [],
+          claim: null,
+        },
+        {
+          id: 'puzzle-1',
+          shortLabel: '1',
+          badge: 'Puzzle 1 of 3',
+          title: 'Location — Intersection',
+          pieces: ['A', 'B', 'C'],
+          zones: ['corners', 'inner'],
+          legend: [
+            { cls: 'corner', text: 'Corner' },
+            { cls: 'inner', text: 'Inner 2×2' },
+          ],
+          initialBoard: {},
+          premises: [
+            {
+              id: 'P1',
+              html: '<strong>A</strong> is in a corner',
+              needs: ['A'],
+              eval: (p) => isCorner(p.A),
+              explain: (p, ok) => ok
+                ? `A is at ${cellName(p.A)}, which is a corner.`
+                : `A is at ${cellName(p.A)}. Corners are A1, D1, A4, or D4.`,
+            },
+            {
+              id: 'P2',
+              html: '<strong>B</strong> is in the inner 2×2',
+              needs: ['B'],
+              eval: (p) => isInner(p.B),
+              explain: (p, ok) => ok
+                ? `B is at ${cellName(p.B)}, inside the inner 2×2.`
+                : `B is at ${cellName(p.B)}. Inner cells are B2, C2, B3, and C3.`,
+            },
+            {
+              id: 'P3',
+              html: '<strong>C</strong> shares A’s column and B’s row',
+              needs: ['A', 'B', 'C'],
+              eval: (p) => colOf(p.C) === colOf(p.A) && rowOf(p.C) === rowOf(p.B),
+              explain: (p, ok) => {
+                const sameCol = colOf(p.C) === colOf(p.A);
+                const sameRow = rowOf(p.C) === rowOf(p.B);
+                if (ok) return `C (${cellName(p.C)}) matches column ${COLS[colOf(p.A)]} and row ${rowOf(p.B) + 1}.`;
+                const miss = [];
+                if (!sameCol) miss.push(`column ${COLS[colOf(p.A)]}`);
+                if (!sameRow) miss.push(`row ${rowOf(p.B) + 1}`);
+                return `C (${cellName(p.C)}) needs to be in ${miss.join(' and ')}.`;
+              },
+            },
+          ],
+          claim: {
+            id: 'CLAIM',
+            html: '<strong>C</strong> is in the left half or top half',
+            needs: ['C'],
+            eval: (p) => isLeft(p.C) || isTop(p.C),
+            explain: (p, claimIsTrue) => {
+              const halfX = isLeft(p.C) ? 'left half' : 'right half';
+              const halfY = isTop(p.C) ? 'top half' : 'bottom half';
+              return claimIsTrue
+                ? `C is at ${cellName(p.C)} (${halfY}, ${halfX}), so the claim still holds.`
+                : `C is at ${cellName(p.C)} (${halfY}, ${halfX}) — neither left nor top. Claim broken!`;
+            },
+          },
+        },
+        {
+          id: 'puzzle-2',
+          shortLabel: '2',
+          badge: 'Puzzle 2 of 3',
+          title: 'Adjacency — The Loop',
+          pieces: ['A', 'B', 'C', 'D'],
+          zones: ['inner', 'border'],
+          legend: [
+            { cls: 'inner', text: 'Inner 2×2' },
+            { cls: 'bond', text: 'Touching (no diagonals)' },
+          ],
+          initialBoard: {},
+          premises: [
+            {
+              id: 'P1',
+              html: '<strong>A</strong> touches <strong>B</strong> (up, down, left, or right)',
+              needs: ['A', 'B'],
+              eval: (p) => touches(p.A, p.B),
+              explain: (p, ok) => ok
+                ? `A (${cellName(p.A)}) and B (${cellName(p.B)}) share a side.`
+                : `A (${cellName(p.A)}) and B (${cellName(p.B)}) do not share a side.`,
+            },
+            {
+              id: 'P2',
+              html: '<strong>B</strong> touches <strong>C</strong> (up, down, left, or right)',
+              needs: ['B', 'C'],
+              eval: (p) => touches(p.B, p.C),
+              explain: (p, ok) => ok
+                ? `B (${cellName(p.B)}) and C (${cellName(p.C)}) share a side.`
+                : `B (${cellName(p.B)}) and C (${cellName(p.C)}) do not share a side.`,
+            },
+            {
+              id: 'P3',
+              html: '<strong>C</strong> touches <strong>D</strong> (up, down, left, or right)',
+              needs: ['C', 'D'],
+              eval: (p) => touches(p.C, p.D),
+              explain: (p, ok) => ok
+                ? `C (${cellName(p.C)}) and D (${cellName(p.D)}) share a side.`
+                : `C (${cellName(p.C)}) and D (${cellName(p.D)}) do not share a side.`,
+            },
+            {
+              id: 'P4',
+              html: '<strong>A</strong> is in the inner 2×2 and <strong>D</strong> is on the border',
+              needs: ['A', 'D'],
+              eval: (p) => isInner(p.A) && isBorder(p.D),
+              explain: (p, ok) => {
+                if (ok) return `A (${cellName(p.A)}) is inner and D (${cellName(p.D)}) is on the outer border.`;
+                const issues = [];
+                if (!isInner(p.A)) issues.push(`A (${cellName(p.A)}) is not in the inner 2×2`);
+                if (!isBorder(p.D)) issues.push(`D (${cellName(p.D)}) is not on the outer border`);
+                return issues.join('; ') + '.';
+              },
+            },
+          ],
+          claim: {
+            id: 'CLAIM',
+            html: '<strong>A</strong> does not touch <strong>D</strong>',
+            needs: ['A', 'D'],
+            eval: (p) => !touches(p.A, p.D),
+            explain: (p, claimIsTrue) => claimIsTrue
+              ? `A (${cellName(p.A)}) and D (${cellName(p.D)}) do not share a side, so the claim still holds.`
+              : `A (${cellName(p.A)}) and D (${cellName(p.D)}) share a side! Claim broken!`,
+          },
+        },
+        {
+          id: 'puzzle-3',
+          shortLabel: '3',
+          badge: 'Puzzle 3 of 3',
+          title: 'Groups — Crossing Over',
+          pieces: ['A', 'B', 'C', 'D'],
+          zones: ['quadrants', 'inner'],
+          legend: [
+            { cls: 'quad', text: '2×2 Quadrant' },
+            { cls: 'inner', text: 'Inner 2×2' },
+            { cls: 'bond', text: 'Touching' },
+          ],
+          initialBoard: {},
+          premises: [
+            {
+              id: 'P1',
+              html: '<strong>A</strong> and <strong>B</strong> share one 2×2 quadrant',
+              needs: ['A', 'B'],
+              eval: (p) => quadrantOf(p.A) === quadrantOf(p.B),
+              explain: (p, ok) => ok
+                ? `A (${cellName(p.A)}) and B (${cellName(p.B)}) are both in ${quadrantName(quadrantOf(p.A))}.`
+                : `A is in ${quadrantName(quadrantOf(p.A))}, while B is in ${quadrantName(quadrantOf(p.B))}.`,
+            },
+            {
+              id: 'P2',
+              html: '<strong>C</strong> and <strong>D</strong> share a different 2×2 quadrant',
+              needs: ['A', 'C', 'D'],
+              eval: (p) => quadrantOf(p.C) === quadrantOf(p.D) && quadrantOf(p.C) !== quadrantOf(p.A),
+              explain: (p, ok) => {
+                const qC = quadrantOf(p.C);
+                const qD = quadrantOf(p.D);
+                if (ok) return `C (${cellName(p.C)}) and D (${cellName(p.D)}) share ${quadrantName(qC)}, separate from A.`;
+                if (qC !== qD) return `C (${quadrantName(qC)}) and D (${quadrantName(qD)}) are in different quadrants.`;
+                return `C and D share ${quadrantName(qC)}, the same quadrant as A.`;
+              },
+            },
+            {
+              id: 'P3',
+              html: '<strong>B</strong> touches <strong>C</strong> (up, down, left, or right)',
+              needs: ['B', 'C'],
+              eval: (p) => touches(p.B, p.C),
+              explain: (p, ok) => ok
+                ? `B (${cellName(p.B)}) and C (${cellName(p.C)}) bridge the border side-by-side.`
+                : `B (${cellName(p.B)}) and C (${cellName(p.C)}) are not touching orthogonally.`,
+            },
+            {
+              id: 'P4',
+              html: '<strong>A</strong> is in the inner 2×2',
+              needs: ['A'],
+              eval: (p) => isInner(p.A),
+              explain: (p, ok) => ok
+                ? `A is at ${cellName(p.A)}, inside the inner 2×2.`
+                : `A is at ${cellName(p.A)}, which is on the outer border.`,
+            },
+          ],
+          claim: {
+            id: 'CLAIM',
+            html: '<strong>D</strong> is on the outer border',
+            needs: ['D'],
+            eval: (p) => isBorder(p.D),
+            explain: (p, claimIsTrue) => claimIsTrue
+              ? `D is at ${cellName(p.D)}, on the outer border, so the claim still holds.`
+              : `D is at ${cellName(p.D)}, inside the inner 2×2 — not on the border. Claim broken!`,
+          },
+        },
+      ];
+
+      function loadProgress() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return {};
+          const parsed = JSON.parse(raw);
+          return parsed && typeof parsed === 'object' ? parsed : {};
+        } catch {
+          return {};
+        }
+      }
+
+      function saveProgress(completed) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(completed));
+        } catch {
+          // Storage unavailable in restricted environments; continue in memory.
+        }
+      }
+
+      const state = {
+        started: false,
+        levelIndex: 0,
+        boards: {},        // levelId -> { [piece]: cellIdx }
+        history: {},       // levelId -> Array<boardSnapshot>
+        selectedPiece: null,
+        submitted: {},     // levelId -> null | { kind, timestamp }
+        warmupStep: 0,     // 0 = place A on B2, 1 = move A to C2, 2 = complete
+        completed: loadProgress(),
+        lastStatuses: {},  // for subtle pop animation on status change
+        drag: null,        // { piece, startX, startY, active, ghostEl, hoverCell }
+      };
+
+      // Initialize boards for every level
+      for (const lv of LEVELS) {
+        state.boards[lv.id] = { ...lv.initialBoard };
+        state.history[lv.id] = [];
+        state.submitted[lv.id] = null;
+      }
+
+      // DOM refs
+      const els = {
+        levelNav: document.getElementById('level-nav'),
+        progressReadout: document.getElementById('progress-readout'),
+        goalRibbon: document.getElementById('goal-ribbon-text'),
+        puzzleBadge: document.getElementById('puzzle-badge'),
+        boardFrame: document.getElementById('board-frame'),
+        boardGrid: document.getElementById('board-grid'),
+        boardOverlay: document.getElementById('board-overlay'),
+        boardLegend: document.getElementById('board-legend'),
+        trayCard: document.getElementById('piece-tray'),
+        trayLabel: document.getElementById('tray-label'),
+        traySelectionHint: document.getElementById('tray-selection-hint'),
+        traySlots: document.getElementById('tray-slots'),
+        btnUndo: document.getElementById('btn-undo'),
+        btnReset: document.getElementById('btn-reset'),
+        btnTest: document.getElementById('btn-test'),
+        resultSlot: document.getElementById('result-slot'),
+        rulesPanel: document.getElementById('rules-panel'),
+        rulesHeading: document.getElementById('rules-heading'),
+        puzzleTitleSub: document.getElementById('puzzle-title-sub'),
+        premisesList: document.getElementById('premises-list'),
+        claimPanel: document.getElementById('claim-panel'),
+        claimList: document.getElementById('claim-list'),
+        pieceKey: document.getElementById('piece-key'),
+        entryOverlay: document.getElementById('entry-overlay'),
+        entryMiniPieces: document.getElementById('entry-mini-pieces'),
+        btnStart: document.getElementById('btn-start'),
+        announcer: document.getElementById('live-announcer'),
+      };
+
+      // Populate mini piece preview on entry card
+      els.entryMiniPieces.innerHTML = ['A', 'B', 'C', 'D'].map((k) => pieceShapeSVG(k)).join('');
+
+      const currentLevel = () => LEVELS[state.levelIndex];
+      const currentBoard = () => state.boards[currentLevel().id];
+      const currentHistory = () => state.history[currentLevel().id];
+
+      function announce(msg) {
+        els.announcer.textContent = '';
+        requestAnimationFrame(() => {
+          els.announcer.textContent = msg;
+        });
+      }
+
+      function pieceAtCell(board, cellIdx) {
+        for (const [k, v] of Object.entries(board)) {
+          if (v === cellIdx) return k;
+        }
+        return null;
+      }
+
+      function cloneBoard(b) {
+        return { ...b };
+      }
+
+      function pushHistory() {
+        currentHistory().push(cloneBoard(currentBoard()));
+      }
+
+      function clearSubmission() {
+        state.submitted[currentLevel().id] = null;
+      }
+
+      function placePiece(piece, targetCell) {
+        const lv = currentLevel();
+        const board = currentBoard();
+        const existingOwner = pieceAtCell(board, targetCell);
+        if (existingOwner && existingOwner !== piece) {
+          // Occupied: select that piece instead of overlapping or accidental swap
+          state.selectedPiece = existingOwner;
+          announce(`Cell ${cellName(targetCell)} holds ${existingOwner}. Selected ${existingOwner}.`);
+          render();
+          return;
+        }
+        if (board[piece] === targetCell) {
+          state.selectedPiece = null;
+          render();
+          return;
+        }
+        pushHistory();
+        board[piece] = targetCell;
+        state.selectedPiece = null;
+        clearSubmission();
+        try { navigator.vibrate?.(10); } catch {}
+        announce(`Placed ${piece} (${PIECE_META[piece].shape}) at ${cellName(targetCell)}.`);
+
+        if (lv.isWarmup) {
+          advanceWarmup(board);
+        }
+        render();
+      }
+
+      function returnPieceToTray(piece) {
+        const board = currentBoard();
+        if (board[piece] === undefined) {
+          state.selectedPiece = null;
+          render();
+          return;
+        }
+        pushHistory();
+        delete board[piece];
+        state.selectedPiece = null;
+        clearSubmission();
+        if (currentLevel().isWarmup) {
+          if (board.A === undefined && state.warmupStep < 2) state.warmupStep = 0;
+        }
+        announce(`Returned ${piece} (${PIECE_META[piece].shape}) to tray.`);
+        render();
+      }
+
+      function advanceWarmup(board) {
+        if (state.warmupStep === 0 && board.A === 5) { // B2
+          state.warmupStep = 1;
+          announce('Nice! Now move A from B2 to C2.');
+        } else if (state.warmupStep === 1 && board.A === 6) { // C2
+          state.warmupStep = 2;
+          state.completed.warmup = true;
+          saveProgress(state.completed);
+          triggerCelebrate();
+          announce('Warm-up complete! Ready for Puzzle 1.');
+        }
+      }
+
+      function triggerCelebrate() {
+        els.boardFrame.classList.remove('celebrate');
+        void els.boardFrame.offsetWidth;
+        els.boardFrame.classList.add('celebrate');
+        try { navigator.vibrate?.([18, 40, 24]); } catch {}
+      }
+
+      function undo() {
+        const hist = currentHistory();
+        if (hist.length === 0) return;
+        const prev = hist.pop();
+        state.boards[currentLevel().id] = prev;
+        state.selectedPiece = null;
+        clearSubmission();
+        if (currentLevel().isWarmup && state.warmupStep < 2) {
+          if (prev.A === 5) state.warmupStep = 1;
+          else if (prev.A === undefined) state.warmupStep = 0;
+        }
+        announce('Undid last move.');
+        render();
+      }
+
+      function resetBoard() {
+        const lv = currentLevel();
+        const board = currentBoard();
+        const init = lv.initialBoard;
+        const same = JSON.stringify(board) === JSON.stringify(init);
+        if (same && !state.submitted[lv.id]) return;
+        if (!same) pushHistory();
+        state.boards[lv.id] = { ...init };
+        state.selectedPiece = null;
+        clearSubmission();
+        if (lv.isWarmup && !state.completed.warmup) {
+          state.warmupStep = 0;
+        }
+        announce('Board reset. You can press Undo to restore.');
+        render();
+      }
+
+      function evaluateCondition(cond, board) {
+        const ready = cond.needs.every((k) => board[k] !== undefined);
+        if (!ready) return { ready: false, value: null, explanation: '' };
+        const value = Boolean(cond.eval(board));
+        return { ready: true, value, explanation: cond.explain(board, value) };
+      }
+
+      function testBoard() {
+        const lv = currentLevel();
+        if (lv.isWarmup) {
+          state.completed.warmup = true;
+          saveProgress(state.completed);
+          goToLevel(1);
+          return;
+        }
+        const board = currentBoard();
+        const missing = lv.pieces.filter((k) => board[k] === undefined);
+        if (missing.length > 0) {
+          state.submitted[lv.id] = {
+            kind: 'incomplete',
+            missing,
+          };
+          announce(`Place ${missing.join(', ')} on the board before testing.`);
+          render();
+          return;
+        }
+
+        const premResults = lv.premises.map((p) => ({ id: p.id, ...evaluateCondition(p, board) }));
+        const claimResult = evaluateCondition(lv.claim, board);
+        const allPremisesTrue = premResults.every((r) => r.value === true);
+        const claimBroken = claimResult.value === false;
+
+        if (allPremisesTrue && claimBroken) {
+          state.submitted[lv.id] = { kind: 'success' };
+          state.completed[lv.id] = true;
+          saveProgress(state.completed);
+          triggerCelebrate();
+          announce(`Counterexample found for ${lv.title}! All rules are true and the claim is false.`);
+        } else if (allPremisesTrue && !claimBroken) {
+          state.submitted[lv.id] = { kind: 'trap' };
+          announce('All rules hold, but the claim is still true. Adjust the pieces to break the claim.');
+        } else {
+          const brokenCount = premResults.filter((r) => !r.value).length;
+          state.submitted[lv.id] = { kind: 'invalid', brokenCount, claimBroken };
+          announce(`${brokenCount} rule${brokenCount > 1 ? 's' : ''} broken. Review the explanations and adjust.`);
+        }
+        render();
+      }
+
+      function goToLevel(idx) {
+        if (idx < 0 || idx >= LEVELS.length) return;
+        state.levelIndex = idx;
+        state.selectedPiece = null;
+        state.lastStatuses = {};
+        if (LEVELS[idx].isWarmup && !state.completed.warmup && currentBoard().A === 5) {
+          state.warmupStep = 1;
+        } else if (LEVELS[idx].isWarmup && !state.completed.warmup && currentBoard().A === undefined) {
+          state.warmupStep = 0;
+        }
+        announce(`Opened ${LEVELS[idx].badge}.`);
+        render();
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      }
+
+      // Render SVG overlay: quadrant crosshairs, inner 2x2 hairline, dynamic orthogonal bonds
+      function renderOverlay(lv, board) {
+        const parts = [];
+        // Inner 2x2 etched frame for puzzles referencing inner 2x2
+        if (lv.zones.includes('inner')) {
+          parts.push(`<rect x="100" y="100" width="200" height="200" rx="8" fill="none" stroke="rgba(33,102,71,0.52)" stroke-width="2.5" stroke-dasharray="6 4"/>`);
+        }
+        // Quadrant dividers for Puzzle 3
+        if (lv.zones.includes('quadrants')) {
+          parts.push(`<line x1="200" y1="2" x2="200" y2="398" stroke="rgba(58,49,39,0.58)" stroke-width="3" stroke-linecap="round"/>`);
+          parts.push(`<line x1="2" y1="200" x2="398" y2="200" stroke="rgba(58,49,39,0.58)" stroke-width="3" stroke-linecap="round"/>`);
+        }
+
+        // Dynamic physical bonds for adjacent pairs
+        const centerOf = (cellIdx) => ({
+          x: colOf(cellIdx) * 100 + 50,
+          y: rowOf(cellIdx) * 100 + 50,
+        });
+
+        const drawBond = (k1, k2, stroke, dashed = false) => {
+          if (board[k1] === undefined || board[k2] === undefined) return;
+          if (!touches(board[k1], board[k2])) return;
+          const a = centerOf(board[k1]);
+          const b = centerOf(board[k2]);
+          const dashAttr = dashed ? 'stroke-dasharray="7 5"' : '';
+          parts.push(`<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${stroke}" stroke-width="7" stroke-linecap="round" opacity="0.88" ${dashAttr}/>`);
+        };
+
+        if (lv.id === 'puzzle-2') {
+          drawBond('A', 'B', '#216647');
+          drawBond('B', 'C', '#216647');
+          drawBond('C', 'D', '#216647');
+          drawBond('A', 'D', '#8F4A20', true);
+        } else if (lv.id === 'puzzle-3') {
+          drawBond('B', 'C', '#216647');
+        } else if (lv.id === 'puzzle-1' && board.A !== undefined && board.B !== undefined && board.C !== undefined) {
+          const a = centerOf(board.A);
+          const b = centerOf(board.B);
+          const c = centerOf(board.C);
+          if (colOf(board.C) === colOf(board.A)) {
+            parts.push(`<line x1="${a.x}" y1="${a.y}" x2="${c.x}" y2="${c.y}" stroke="#216647" stroke-width="3" stroke-dasharray="6 5" opacity="0.72"/>`);
+          }
+          if (rowOf(board.C) === rowOf(board.B)) {
+            parts.push(`<line x1="${b.x}" y1="${b.y}" x2="${c.x}" y2="${c.y}" stroke="#216647" stroke-width="3" stroke-dasharray="6 5" opacity="0.72"/>`);
+          }
+        }
+
+        els.boardOverlay.innerHTML = parts.join('');
+      }
+
+      function createTokenEl(pieceKey, isWarmupCue = false) {
+        const el = document.createElement('div');
+        el.className = 'token';
+        if (state.selectedPiece === pieceKey) el.classList.add('is-selected');
+        if (isWarmupCue) el.classList.add('is-warmup-cue');
+        el.dataset.piece = pieceKey;
+        el.innerHTML = `${pieceShapeSVG(pieceKey)}<span class="token-letter">${PIECE_META[pieceKey].label}</span>`;
+        attachPointerDrag(el, pieceKey);
+        return el;
+      }
+
+      // Pointer drag-and-drop (coexists smoothly with tap-to-select & tap-to-place)
+      function attachPointerDrag(el, pieceKey) {
+        const onMove = (e) => {
+          const d = state.drag;
+          if (!d || d.pointerId !== e.pointerId) return;
+          const dist = Math.hypot(e.clientX - d.startX, e.clientY - d.startY);
+          if (!d.active && dist >= 8) {
+            d.active = true;
+            state.selectedPiece = d.piece;
+            const ghost = document.createElement('div');
+            ghost.className = 'drag-ghost';
+            ghost.innerHTML = `<div class="token" data-piece="${d.piece}">${pieceShapeSVG(d.piece)}<span class="token-letter">${d.piece}</span></div>`;
+            document.body.appendChild(ghost);
+            d.ghostEl = ghost;
+            d.originEl.style.opacity = '0.35';
+            updateHighlightForDrag(e.clientX, e.clientY, d);
+          }
+          if (d.active && d.ghostEl) {
+            d.ghostEl.style.left = `${e.clientX}px`;
+            d.ghostEl.style.top = `${e.clientY}px`;
+            updateHighlightForDrag(e.clientX, e.clientY, d);
+          }
+        };
+
+        const endDrag = (e) => {
+          const d = state.drag;
+          if (!d || d.pointerId !== e.pointerId) return;
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', endDrag);
+          window.removeEventListener('pointercancel', endDrag);
+          state.drag = null;
+          if (d.ghostEl) d.ghostEl.remove();
+          d.originEl.style.opacity = '';
+          clearDragHighlights();
+
+          if (d.active) {
+            const target = document.elementFromPoint(e.clientX, e.clientY);
+            const cellBtn = target?.closest?.('.cell');
+            const trayZone = target?.closest?.('#piece-tray');
+            if (cellBtn) {
+              const cellIdx = Number(cellBtn.dataset.cell);
+              placePiece(d.piece, cellIdx);
+            } else if (trayZone) {
+              returnPieceToTray(d.piece);
+            } else {
+              state.selectedPiece = null;
+              render();
+            }
+          } else {
+            // Short tap — toggle selection
+            if (state.selectedPiece === d.piece) {
+              state.selectedPiece = null;
+            } else {
+              state.selectedPiece = d.piece;
+              announce(`Selected ${d.piece} (${PIECE_META[d.piece].shape}). Tap a cell to place it.`);
+            }
+            render();
+          }
+        };
+
+        el.addEventListener('pointerdown', (e) => {
+          if (e.button !== undefined && e.button !== 0) return;
+          e.stopPropagation();
+          state.drag = {
+            piece: pieceKey,
+            pointerId: e.pointerId,
+            startX: e.clientX,
+            startY: e.clientY,
+            active: false,
+            ghostEl: null,
+            hoverCell: null,
+            originEl: el,
+          };
+          el.setPointerCapture?.(e.pointerId);
+          window.addEventListener('pointermove', onMove);
+          window.addEventListener('pointerup', endDrag);
+          window.addEventListener('pointercancel', endDrag);
+        });
+      }
+
+      function clearDragHighlights() {
+        document.querySelectorAll('.cell.is-drag-over').forEach((c) => c.classList.remove('is-drag-over'));
+        els.trayCard.classList.remove('is-return-zone');
+      }
+
+      function updateHighlightForDrag(x, y, d) {
+        clearDragHighlights();
+        d.ghostEl.style.visibility = 'hidden';
+        const target = document.elementFromPoint(x, y);
+        d.ghostEl.style.visibility = '';
+        const cellBtn = target?.closest?.('.cell');
+        if (cellBtn && pieceAtCell(currentBoard(), Number(cellBtn.dataset.cell)) === null) {
+          cellBtn.classList.add('is-drag-over');
+        } else if (target?.closest?.('#piece-tray') && currentBoard()[d.piece] !== undefined) {
+          els.trayCard.classList.add('is-return-zone');
+        }
+      }
+
+      // Keyboard navigation across the 4x4 grid
+      function handleCellKeydown(e, cellIdx) {
+        let next = null;
+        if (e.key === 'ArrowRight') next = colOf(cellIdx) < 3 ? cellIdx + 1 : null;
+        else if (e.key === 'ArrowLeft') next = colOf(cellIdx) > 0 ? cellIdx - 1 : null;
+        else if (e.key === 'ArrowDown') next = rowOf(cellIdx) < 3 ? cellIdx + 4 : null;
+        else if (e.key === 'ArrowUp') next = rowOf(cellIdx) > 0 ? cellIdx - 4 : null;
+        else if (e.key === 'Escape') {
+          state.selectedPiece = null;
+          render();
+          return;
+        }
+        if (next !== null) {
+          e.preventDefault();
+          const btn = els.boardGrid.querySelector(`[data-cell="${next}"]`);
+          btn?.focus();
+        }
+      }
+
+      function renderNav() {
+        const solvedCount = ['puzzle-1', 'puzzle-2', 'puzzle-3'].filter((id) => state.completed[id]).length;
+        els.progressReadout.textContent = `${solvedCount} / 3 solved`;
+        els.levelNav.innerHTML = '';
+        LEVELS.forEach((lv, i) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'level-pill';
+          if (state.completed[lv.id]) btn.classList.add('is-done');
+          if (i === state.levelIndex) btn.setAttribute('aria-current', 'page');
+          btn.id = `nav-${lv.id}`;
+          const mark = state.completed[lv.id] ? '✓' : (lv.isWarmup ? '•' : lv.shortLabel);
+          btn.setAttribute('aria-label', lv.isWarmup ? 'Warm-up' : `Puzzle ${lv.shortLabel}`);
+          btn.innerHTML = lv.isWarmup
+            ? `<span class="pill-mark" aria-hidden="true">${mark}</span><span>Warm-up</span>`
+            : `<span class="pill-mark" aria-hidden="true">${mark}</span><span class="pill-short">P${lv.shortLabel}</span><span class="pill-full">Puzzle ${lv.shortLabel}</span>`;
+          btn.addEventListener('click', () => goToLevel(i));
+          els.levelNav.appendChild(btn);
+        });
+      }
+
+      function renderBoard(lv, board) {
+        els.boardFrame.dataset.zones = lv.zones.join(' ');
+        els.puzzleBadge.textContent = lv.badge;
+        els.boardGrid.innerHTML = '';
+
+        const warmupTarget = lv.isWarmup
+          ? (state.warmupStep === 0 ? 5 : (state.warmupStep === 1 ? 6 : null))
+          : null;
+
+        // Compute quadrant active highlights for Puzzle 3
+        const qAB = (lv.id === 'puzzle-3' && board.A !== undefined && board.B !== undefined && quadrantOf(board.A) === quadrantOf(board.B))
+          ? quadrantOf(board.A) : -1;
+        const qCD = (lv.id === 'puzzle-3' && board.C !== undefined && board.D !== undefined && quadrantOf(board.C) === quadrantOf(board.D) && quadrantOf(board.C) !== quadrantOf(board.A))
+          ? quadrantOf(board.C) : -1;
+
+        for (let idx = 0; idx < 16; idx++) {
+          const r = rowOf(idx);
+          const c = colOf(idx);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'cell';
+          btn.dataset.cell = String(idx);
+          btn.setAttribute('role', 'gridcell');
+          if ((r + c) % 2 === 1) btn.classList.add('is-alt');
+          if (isInner(idx)) btn.classList.add('zone-inner');
+          if (isCorner(idx)) btn.classList.add('zone-corner');
+          if (isBorder(idx)) btn.classList.add('zone-border');
+          if (qAB === quadrantOf(idx)) btn.classList.add('quad-active-ab');
+          if (qCD === quadrantOf(idx)) btn.classList.add('quad-active-cd');
+
+          const occupant = pieceAtCell(board, idx);
+          if (occupant) btn.classList.add('has-piece');
+
+          if (state.selectedPiece && !occupant) {
+            btn.classList.add('is-placeable');
+          }
+          if (warmupTarget === idx && !occupant) {
+            btn.classList.add('is-target-hint');
+          }
+
+          const zoneDesc = [];
+          if (lv.zones.includes('inner') && isInner(idx)) zoneDesc.push('inner 2 by 2');
+          if (lv.zones.includes('corners') && isCorner(idx)) zoneDesc.push('corner');
+          if (lv.zones.includes('quadrants')) zoneDesc.push(quadrantName(quadrantOf(idx)));
+          const pieceDesc = occupant ? `holds piece ${occupant} ${PIECE_META[occupant].shape}` : 'empty';
+          btn.setAttribute('aria-label', `Cell ${cellName(idx)}${zoneDesc.length ? ', ' + zoneDesc.join(', ') : ''}, ${pieceDesc}`);
+
+          const tinyCoord = document.createElement('span');
+          tinyCoord.className = 'cell-coord-tiny';
+          tinyCoord.setAttribute('aria-hidden', 'true');
+          tinyCoord.textContent = cellName(idx);
+          btn.appendChild(tinyCoord);
+
+          if (occupant) {
+            const cue = lv.isWarmup && occupant === 'A' && state.warmupStep === 1 && state.selectedPiece !== 'A';
+            btn.appendChild(createTokenEl(occupant, cue));
+          }
+
+          btn.addEventListener('click', () => {
+            if (state.drag) return;
+            if (occupant) {
+              if (state.selectedPiece === occupant) {
+                state.selectedPiece = null;
+              } else {
+                state.selectedPiece = occupant;
+                announce(`Selected ${occupant} (${PIECE_META[occupant].shape}) at ${cellName(idx)}. Tap an empty cell to move it.`);
+              }
+              render();
+            } else if (state.selectedPiece) {
+              placePiece(state.selectedPiece, idx);
+            }
+          });
+
+          btn.addEventListener('keydown', (e) => handleCellKeydown(e, idx));
+          els.boardGrid.appendChild(btn);
+        }
+
+        renderOverlay(lv, board);
+
+        els.boardLegend.innerHTML = lv.legend
+          .map((item) => `<span class="legend-item"><span class="legend-swatch ${item.cls}"></span>${item.text}</span>`)
+          .join('');
+      }
+
+      function renderTray(lv, board) {
+        const unplaced = lv.pieces.filter((k) => board[k] === undefined);
+        els.traySlots.innerHTML = '';
+
+        const canReturn = state.selectedPiece && board[state.selectedPiece] !== undefined;
+        els.trayCard.classList.toggle('is-return-zone', Boolean(canReturn));
+        els.trayLabel.textContent = canReturn
+          ? `Tap tray to return ${state.selectedPiece}`
+          : 'Pieces — tap or drag onto board';
+        els.traySelectionHint.textContent = state.selectedPiece
+          ? `Selected: ${state.selectedPiece} (${PIECE_META[state.selectedPiece].shape})`
+          : '';
+
+        if (unplaced.length === 0) {
+          const hint = document.createElement('span');
+          hint.className = 'tray-empty-hint';
+          hint.textContent = canReturn
+            ? `Tap here to lift ${state.selectedPiece} back off the board.`
+            : 'All pieces are on the board.';
+          els.traySlots.appendChild(hint);
+        } else {
+          unplaced.forEach((k) => {
+            const slotBtn = document.createElement('button');
+            slotBtn.type = 'button';
+            slotBtn.className = 'tray-slot-btn';
+            slotBtn.dataset.trayPiece = k;
+            slotBtn.setAttribute('aria-pressed', state.selectedPiece === k ? 'true' : 'false');
+            slotBtn.setAttribute('aria-label', `Piece ${k}, ${PIECE_META[k].shape}, in tray`);
+            if (state.selectedPiece === k) slotBtn.classList.add('is-selected');
+            const cue = lv.isWarmup && k === 'A' && state.warmupStep === 0 && state.selectedPiece !== 'A';
+            slotBtn.appendChild(createTokenEl(k, cue));
+            slotBtn.addEventListener('click', (e) => {
+              if (e.target.closest('.token')) return; // handled by pointerup on token
+              state.selectedPiece = state.selectedPiece === k ? null : k;
+              render();
+            });
+            els.traySlots.appendChild(slotBtn);
+          });
+        }
+      }
+
+      function renderControls(lv) {
+        els.btnUndo.disabled = currentHistory().length === 0;
+        const boardChanged = JSON.stringify(currentBoard()) !== JSON.stringify(lv.initialBoard);
+        els.btnReset.disabled = !boardChanged && !state.submitted[lv.id];
+
+        if (lv.isWarmup) {
+          els.btnTest.textContent = state.warmupStep === 2 ? 'Start Puzzle 1 →' : 'Skip Warm-up →';
+          els.btnTest.className = state.warmupStep === 2 ? 'btn btn-success' : 'btn btn-primary';
+        } else {
+          const sub = state.submitted[lv.id];
+          if (sub?.kind === 'success' && state.levelIndex < LEVELS.length - 1) {
+            els.btnTest.textContent = 'Test Again';
+          } else {
+            els.btnTest.textContent = 'Test Board';
+          }
+          els.btnTest.className = 'btn btn-primary';
+        }
+      }
+
+      function renderSidePanels(lv, board) {
+        const sub = state.submitted[lv.id];
+        const showExplanations = Boolean(sub && sub.kind !== 'incomplete');
+
+        if (lv.isWarmup) {
+          els.goalRibbon.innerHTML = 'Interactive warm-up — learn to place &amp; move';
+          els.claimPanel.hidden = true;
+          els.rulesHeading.textContent = 'Quick Try';
+          els.puzzleTitleSub.textContent = '2 steps';
+          const copy = state.warmupStep === 0
+            ? 'Tap (or drag) piece <strong>A</strong> (amber circle) and place it on the dashed cell <strong>B2</strong>.'
+            : state.warmupStep === 1
+              ? 'Great! Pieces already on the board can move directly. Move <strong>A</strong> from <strong>B2</strong> to <strong>C2</strong>.'
+              : 'You’ve got it! You can move, undo, or reset anytime. Press <strong>Start Puzzle 1</strong> when ready.';
+          els.premisesList.innerHTML = '';
+          const box = document.createElement('li');
+          box.style.cssText = 'list-style:none;padding:4px 2px;';
+          box.innerHTML = `
+            <p class="warmup-prompt">${copy}</p>
+            <div class="warmup-steps" aria-hidden="true">
+              <span class="warmup-step-dot ${state.warmupStep === 0 ? 'is-active' : 'is-done'}"></span>
+              <span class="warmup-step-dot ${state.warmupStep === 1 ? 'is-active' : (state.warmupStep > 1 ? 'is-done' : '')}"></span>
+            </div>
+          `;
+          els.premisesList.appendChild(box);
+          els.resultSlot.innerHTML = state.warmupStep === 2
+            ? `<div class="result-panel is-success">
+                 <h3 class="result-title">✓ Ready to play</h3>
+                 <p class="result-copy">Each puzzle has rules to <strong>keep true</strong> and one claim to <strong>make false</strong>. Press <strong>Test Board</strong> whenever you want feedback.</p>
+                 <div class="result-actions">
+                   <button type="button" class="btn btn-success" id="btn-next-after-warmup">Start Puzzle 1 →</button>
+                 </div>
+               </div>`
+            : '';
+          document.getElementById('btn-next-after-warmup')?.addEventListener('click', () => goToLevel(1));
+        } else {
+          els.goalRibbon.innerHTML = 'Keep <strong class="rule-word">all rules true</strong> &amp; <strong class="break-word">break the claim</strong>';
+          els.claimPanel.hidden = false;
+          els.rulesHeading.textContent = 'Keep These Rules True';
+          els.puzzleTitleSub.textContent = lv.title;
+
+          // Premises list
+          els.premisesList.innerHTML = '';
+          lv.premises.forEach((pr) => {
+            const ev = evaluateCondition(pr, board);
+            const status = !ev.ready ? 'wait' : (ev.value ? 'true' : 'false');
+            const prevKey = `${lv.id}:${pr.id}`;
+            const changed = state.lastStatuses[prevKey] && state.lastStatuses[prevKey] !== status;
+            state.lastStatuses[prevKey] = status;
+
+            const li = document.createElement('li');
+            li.className = 'cond-item' + (changed ? ' is-pop' : '');
+            li.dataset.status = status;
+            li.dataset.condId = pr.id;
+            const icon = status === 'true' ? '✓' : (status === 'false' ? '✕' : '—');
+            const chip = status === 'true' ? 'True' : (status === 'false' ? 'False' : 'Place');
+            li.innerHTML = `
+              <span class="cond-icon" aria-hidden="true">${icon}</span>
+              <span class="cond-text">${pr.html}</span>
+              <span class="cond-chip">${chip}</span>
+              ${showExplanations && ev.ready ? `<div class="cond-explanation">${ev.explanation}</div>` : ''}
+            `;
+            els.premisesList.appendChild(li);
+          });
+
+          // Claim item (semantic inversion: FALSE is goal met!)
+          els.claimList.innerHTML = '';
+          const cev = evaluateCondition(lv.claim, board);
+          const cStatus = !cev.ready ? 'wait' : (cev.value ? 'holds' : 'broken');
+          const cKey = `${lv.id}:CLAIM`;
+          const cChanged = state.lastStatuses[cKey] && state.lastStatuses[cKey] !== cStatus;
+          state.lastStatuses[cKey] = cStatus;
+
+          const cli = document.createElement('li');
+          cli.className = 'cond-item is-claim' + (cChanged ? ' is-pop' : '');
+          cli.dataset.status = cStatus;
+          cli.dataset.condId = 'CLAIM';
+          const cIcon = cStatus === 'broken' ? '★' : (cStatus === 'holds' ? '!' : '—');
+          const cChip = cStatus === 'broken' ? 'Broken' : (cStatus === 'holds' ? 'Still true' : 'Place');
+          cli.innerHTML = `
+            <span class="cond-icon" aria-hidden="true">${cIcon}</span>
+            <span class="cond-text">${lv.claim.html}</span>
+            <span class="cond-chip">${cChip}</span>
+            ${showExplanations && cev.ready ? `<div class="cond-explanation">${cev.explanation}</div>` : ''}
+          `;
+          els.claimList.appendChild(cli);
+
+          // Result banner after pressing Test
+          renderResultBanner(lv, sub);
+        }
+
+        // Piece shape key (non-color identification)
+        els.pieceKey.innerHTML = lv.pieces.map((k) =>
+          `<span class="key-item"><span class="key-dot">${pieceShapeSVG(k)}</span>${k} · ${PIECE_META[k].shape}</span>`
+        ).join('');
+      }
+
+      function renderResultBanner(lv, sub) {
+        if (!sub) {
+          els.resultSlot.innerHTML = '';
+          return;
+        }
+        if (sub.kind === 'incomplete') {
+          els.resultSlot.innerHTML = `<div class="result-panel is-invalid">
+            <h3 class="result-title">— Place all pieces first</h3>
+            <p class="result-copy">Still in the tray: <strong>${sub.missing.join(', ')}</strong>. Put every piece on the board, then press <strong>Test Board</strong>.</p>
+          </div>`;
+          return;
+        }
+        if (sub.kind === 'success') {
+          const isLast = state.levelIndex === LEVELS.length - 1;
+          const allDone = ['puzzle-1', 'puzzle-2', 'puzzle-3'].every((id) => state.completed[id]);
+          els.resultSlot.innerHTML = `<div class="result-panel is-success">
+            <h3 class="result-title">★ Counterexample found!</h3>
+            <p class="result-copy">Every rule holds true, and the claim is false at the same time.${isLast && allDone ? ' All 3 exploratory puzzles are solved!' : ' There are other valid layouts too if you want to explore.'}</p>
+            <div class="result-actions">
+              ${!isLast ? `<button type="button" class="btn btn-success" id="btn-next-puzzle">Next Puzzle →</button>` : ''}
+              <button type="button" class="btn" id="btn-keep-exploring">Keep Adjusting</button>
+            </div>
+          </div>`;
+          document.getElementById('btn-next-puzzle')?.addEventListener('click', () => goToLevel(state.levelIndex + 1));
+          document.getElementById('btn-keep-exploring')?.addEventListener('click', () => {
+            clearSubmission();
+            render();
+          });
+          return;
+        }
+        if (sub.kind === 'trap') {
+          els.resultSlot.innerHTML = `<div class="result-panel is-trap">
+            <h3 class="result-title">! Almost — claim still holds</h3>
+            <p class="result-copy">All rules are true, but your board also makes the claim true. Try rearranging the pieces to <strong>break the claim</strong> while keeping every rule true.</p>
+          </div>`;
+          return;
+        }
+        els.resultSlot.innerHTML = `<div class="result-panel is-invalid">
+          <h3 class="result-title">✕ Not a valid counterexample yet</h3>
+          <p class="result-copy">${sub.brokenCount} rule${sub.brokenCount > 1 ? 's are' : ' is'} currently broken${sub.claimBroken ? ', though you did break the claim' : ' and the claim still holds'}. Check the details below and adjust your board.</p>
+        </div>`;
+      }
+
+      function render() {
+        const lv = currentLevel();
+        const board = currentBoard();
+        renderNav();
+        renderBoard(lv, board);
+        renderTray(lv, board);
+        renderControls(lv);
+        renderSidePanels(lv, board);
+      }
+
+      // Tray click returns selected piece to tray
+      els.trayCard.addEventListener('click', (e) => {
+        if (e.target.closest('.tray-slot-btn') || e.target.closest('.token')) return;
+        if (state.selectedPiece && currentBoard()[state.selectedPiece] !== undefined) {
+          returnPieceToTray(state.selectedPiece);
+        }
+      });
+
+      els.btnUndo.addEventListener('click', undo);
+      els.btnReset.addEventListener('click', resetBoard);
+      els.btnTest.addEventListener('click', testBoard);
+
+      els.btnStart.addEventListener('click', () => {
+        state.started = true;
+        els.entryOverlay.hidden = true;
+        announce('Warm-up started. Place piece A on cell B2.');
+        render();
+        // Focus first tray piece for keyboard users
+        els.traySlots.querySelector('[data-tray-piece="A"]')?.focus?.();
+      });
+
+      // Global keyboard shortcuts (Ctrl/Cmd+Z for undo, Escape to deselect)
+      document.addEventListener('keydown', (e) => {
+        if (!state.started) return;
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+          e.preventDefault();
+          undo();
+        } else if (e.key === 'Escape' && state.selectedPiece) {
+          state.selectedPiece = null;
+          render();
+        }
+      });
+
+      // Expose read-only helper for automated verification checks (no cheating hooks)
+      window.__P0_DEBUG__ = {
+        getLevelId: () => currentLevel().id,
+        getBoard: () => cloneBoard(currentBoard()),
+        getCompleted: () => ({ ...state.completed }),
+      };
+
+      // Initial render behind entry card so board is visible immediately
+      render();
+    })();
+  </script>
+</body>
+</html>
